@@ -47,4 +47,14 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create v1.0.0 "倒计时锁定_安装包_v1.0.0.exe" --title "倒计时锁定 v1.0.0" --notes "首个正式安装版。支持 Windows 10/11。初始密码 1234，请安装后及时修改。" --latest
+          Copy-Item -LiteralPath "倒计时锁定_安装包_v1.0.0.exe" -Destination "CountdownLock_Setup_v1.0.0.exe" -Force
+          gh release view v1.0.0 *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload v1.0.0 "CountdownLock_Setup_v1.0.0.exe" --clobber
+            $assets = gh release view v1.0.0 --json assets --jq '.assets[].name'
+            if ($assets -contains '_._v1.0.0.exe') {
+              gh release delete-asset v1.0.0 '_._v1.0.0.exe' --yes
+            }
+          } else {
+            gh release create v1.0.0 "CountdownLock_Setup_v1.0.0.exe" --title "倒计时锁定 v1.0.0" --notes "首个正式安装版。支持 Windows 10/11。初始密码 1234，请安装后及时修改。" --latest
+          }

@@ -14,7 +14,7 @@
 
 ## 安装与使用
 
-1. 在 [Releases](https://github.com/hibox200/CountdownLock/releases/latest) 下载 `倒计时锁定_安装包_v1.0.0.exe`。
+1. 在 [Releases](https://github.com/hibox200/CountdownLock/releases/latest) 下载 `CountdownLock_Setup_v1.0.0.exe`。
 2. 双击安装包，按向导完成安装。安装时需要管理员权限，用于写入程序目录和配置计划任务。
 3. 点击大数字的小时或分钟进行输入；按 Enter 确认，按 Esc 放弃修改。
 4. 点击“开始计时”，主窗口会隐藏并显示顶部灵动岛。
