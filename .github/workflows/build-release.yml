@@ -1,0 +1,50 @@
+name: build-and-release
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Restore application icon
+        shell: pwsh
+        run: |
+          $base64 = Get-Content -LiteralPath 'assets/app.ico.base64' -Raw
+          [IO.File]::WriteAllBytes("$PWD/app.ico", [Convert]::FromBase64String($base64.Trim()))
+
+      - name: Compile application
+        shell: pwsh
+        run: |
+          $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          & $csc /nologo /target:winexe /optimize+ /platform:anycpu /win32icon:"app.ico" /r:System.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll /out:"倒计时锁定.exe" "CountdownLock.cs"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Install Inno Setup
+        shell: pwsh
+        run: |
+          $setup = "$env:TEMP\innosetup.exe"
+          Invoke-WebRequest -Uri 'https://github.com/jrsoftware/issrc/releases/download/is-7_1_1/innosetup-7.1.1-x64.exe' -OutFile $setup
+          Start-Process -FilePath $setup -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/CURRENTUSER' -Wait
+
+      - name: Build installer
+        shell: pwsh
+        run: |
+          $iscc = "$env:LOCALAPPDATA\Programs\Inno Setup 7\ISCC.exe"
+          & $iscc "CountdownLock.iss"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Publish release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create v1.0.0 "倒计时锁定_安装包_v1.0.0.exe" --title "倒计时锁定 v1.0.0" --notes "首个正式安装版。支持 Windows 10/11。初始密码 1234，请安装后及时修改。" --latest
