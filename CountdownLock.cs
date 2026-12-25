@@ -11,6 +11,7 @@ using System.Security.Cryptography;
 
 namespace CountdownLock
 {
+    // ---------- 圆角绘制 ----------
     static class R
     {
         public static GraphicsPath Path(Rectangle r, int radius)
@@ -52,12 +53,15 @@ namespace CountdownLock
         }
     }
 
+    // ---------- 配置 / 密码 ----------
     static class Config
     {
         private static readonly string Dir = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "CountdownLock");
         private static readonly string ConfigFile = Path.Combine(Dir, "config.dat");
+
         public const string DefaultPassword = "1234";
+
         public static string Hash(string plain)
         {
             using (SHA256 sha = SHA256.Create())
@@ -68,6 +72,7 @@ namespace CountdownLock
                 return sb.ToString();
             }
         }
+
         public static string LoadHash()
         {
             try
@@ -81,6 +86,7 @@ namespace CountdownLock
             catch { }
             return Hash(DefaultPassword);
         }
+
         public static void SaveHash(string hash)
         {
             try
@@ -90,10 +96,19 @@ namespace CountdownLock
             }
             catch { }
         }
-        public static bool IsDefault() { return LoadHash() == Hash(DefaultPassword); }
-        public static bool Check(string plain) { return Hash(plain) == LoadHash(); }
+
+        public static bool IsDefault()
+        {
+            return LoadHash() == Hash(DefaultPassword);
+        }
+
+        public static bool Check(string plain)
+        {
+            return Hash(plain) == LoadHash();
+        }
     }
 
+    // ---------- 卡片 ----------
     public class CardPanel : Panel
     {
         public int Radius = 16;
@@ -110,6 +125,8 @@ namespace CountdownLock
         {
             Graphics g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
+            // 嵌套在另一张卡片里时，父控件 BackColor 是 Transparent；
+            // 直接 Clear(Transparent) 会留下黑边，必须取父卡片的实际填充色。
             Color bg = Color.White;
             Control parent = Parent;
             while (parent != null)
@@ -136,6 +153,7 @@ namespace CountdownLock
         }
     }
 
+    // ---------- 胶囊按钮 ----------
     public class PillButton : Button
     {
         public int Radius = 20;
@@ -144,6 +162,7 @@ namespace CountdownLock
         public Color FillDown = Color.FromArgb(0, 96, 210);
         public Color TextColor = Color.White;
         private bool hover = false, down = false;
+
         public PillButton()
         {
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer
@@ -158,6 +177,7 @@ namespace CountdownLock
         protected override void OnMouseLeave(EventArgs e) { hover = false; down = false; Invalidate(); base.OnMouseLeave(e); }
         protected override void OnMouseDown(MouseEventArgs e) { down = true; Invalidate(); base.OnMouseDown(e); }
         protected override void OnMouseUp(MouseEventArgs e) { down = false; Invalidate(); base.OnMouseUp(e); }
+
         protected override void OnPaint(PaintEventArgs e)
         {
             Graphics g = e.Graphics;
@@ -174,12 +194,14 @@ namespace CountdownLock
         }
     }
 
+    // ---------- 窗口按钮（关闭/最小化） ----------
     public class WindowButton : Button
     {
         public bool IsClose = true;
         private bool hover = false;
         public Color HoverBack = Color.FromArgb(228, 228, 235);
         public Color Glyph = Color.FromArgb(170, 173, 185);
+
         public WindowButton()
         {
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer
@@ -216,6 +238,7 @@ namespace CountdownLock
         }
     }
 
+    // ---------- 字间距标题 ----------
     public class SpacedTitle : Label
     {
         public int Spacing = 6;
@@ -258,6 +281,7 @@ namespace CountdownLock
         }
     }
 
+    // ---------- 七段数码管 ----------
     public class SevenSegmentDisplay : Control
     {
         public int DigitWidth = 38;
@@ -266,7 +290,9 @@ namespace CountdownLock
         public int ColonWidth = 10;
         public float SegmentWidth = 8.5f;
         public Color OffColor = Color.FromArgb(245, 245, 251);
+
         private string val = "00:00:00";
+
         public SevenSegmentDisplay()
         {
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer
@@ -274,6 +300,7 @@ namespace CountdownLock
             ForeColor = Color.FromArgb(18, 18, 22);
             BackColor = Color.White;
         }
+
         public override string Text
         {
             get { return val; }
@@ -285,18 +312,22 @@ namespace CountdownLock
                 Invalidate();
             }
         }
+
         protected override void OnPaint(PaintEventArgs e)
         {
             Graphics g = e.Graphics;
             g.Clear(BackColor);
             g.SmoothingMode = SmoothingMode.AntiAlias;
+
             string s = val;
             int n = s.Length;
             float total = 0f;
             for (int i = 0; i < n; i++)
                 total += (s[i] == ':' ? ColonWidth : DigitWidth) + (i < n - 1 ? DigitGap : 0);
+
             float x = (Width - total) / 2f;
             float y = (Height - DigitHeight) / 2f;
+
             using (SolidBrush on = new SolidBrush(ForeColor))
             using (SolidBrush off = new SolidBrush(OffColor))
             {
@@ -315,14 +346,17 @@ namespace CountdownLock
                 }
             }
         }
+
         public Rectangle GetHourBounds() { return GetGroupBounds(0); }
         public Rectangle GetMinuteBounds() { return GetGroupBounds(3); }
+
         private Rectangle GetGroupBounds(int startChar)
         {
             string s = val;
             float total = 0f;
             for (int i = 0; i < s.Length; i++)
                 total += (s[i] == ':' ? ColonWidth : DigitWidth) + (i < s.Length - 1 ? DigitGap : 0);
+
             float x = (Width - total) / 2f;
             float y = (Height - DigitHeight) / 2f;
             float groupX = x;
@@ -332,6 +366,7 @@ namespace CountdownLock
             return new Rectangle((int)groupX - 3, (int)y - 3,
                 DigitWidth * 2 + DigitGap + 6, DigitHeight + 6);
         }
+
         private void DrawColon(Graphics g, float ox, float oy, Brush b)
         {
             float d = SegmentWidth * 1.15f;
@@ -339,6 +374,7 @@ namespace CountdownLock
             g.FillEllipse(b, cx, oy + DigitHeight * 0.30f, d, d);
             g.FillEllipse(b, cx, oy + DigitHeight * 0.64f, d, d);
         }
+
         private void DrawDigit(Graphics g, float ox, float oy, char c, Brush on, Brush off)
         {
             bool[] seg = Mask(c);
@@ -352,6 +388,7 @@ namespace CountdownLock
                     g.FillPath(seg[i] ? on : off, p);
             }
         }
+
         private static GraphicsPath RoundRect(float x, float y, float w, float h, float r)
         {
             GraphicsPath p = new GraphicsPath();
@@ -363,26 +400,29 @@ namespace CountdownLock
             p.CloseFigure();
             return p;
         }
+
         private RectangleF[] SegmentRects(float ox, float oy)
         {
             float W = DigitWidth, H = DigitHeight, S = SegmentWidth;
-            float hx = S * 0.55f;
-            float hw = W - S * 1.1f;
-            float vy = S * 0.6f;
-            float vh = H / 2f - S * 0.5f - vy;
+            float hx = S * 0.55f;                 // 横段左右缩进
+            float hw = W - S * 1.1f;              // 横段长度
+            float vy = S * 0.6f;                  // 竖段上下缩进
+            float vh = H / 2f - S * 0.5f - vy;    // 竖段长度（上下对称收口）
             float gTop = oy + H / 2f - S / 2f;
             return new RectangleF[] {
-                new RectangleF(ox + hx, oy, hw, S),
-                new RectangleF(ox + W - S, oy + vy, S, vh),
-                new RectangleF(ox + W - S, oy + H / 2f + S * 0.5f, S, vh),
-                new RectangleF(ox + hx, oy + H - S, hw, S),
-                new RectangleF(ox, oy + H / 2f + S * 0.5f, S, vh),
-                new RectangleF(ox, oy + vy, S, vh),
-                new RectangleF(ox + hx, gTop, hw, S)
+                new RectangleF(ox + hx, oy, hw, S),                        // a 上横
+                new RectangleF(ox + W - S, oy + vy, S, vh),                // b 右上竖
+                new RectangleF(ox + W - S, oy + H / 2f + S * 0.5f, S, vh), // c 右下竖
+                new RectangleF(ox + hx, oy + H - S, hw, S),                // d 下横
+                new RectangleF(ox, oy + H / 2f + S * 0.5f, S, vh),         // e 左下竖
+                new RectangleF(ox, oy + vy, S, vh),                        // f 左上竖
+                new RectangleF(ox + hx, gTop, hw, S)                       // g 中横
             };
         }
+
         private static bool[] Mask(char c)
         {
+            // 顺序 a b c d e f g
             switch (c)
             {
                 case '0': return new bool[] { true, true, true, true, true, true, false };
@@ -400,11 +440,13 @@ namespace CountdownLock
         }
     }
 
+    // ---------- 灵动岛 ----------
     public class IslandForm : Form
     {
         private Label lbl;
         private Timer dotTimer;
         private bool dotOn = true;
+
         public IslandForm()
         {
             FormBorderStyle = FormBorderStyle.None;
@@ -414,6 +456,7 @@ namespace CountdownLock
             Size = new Size(189, 51);
             BackColor = Color.FromArgb(28, 28, 30);
             DoubleBuffered = true;
+
             lbl = new Label();
             lbl.Text = "00:00";
             lbl.Font = new Font("Segoe UI", 18f, FontStyle.Bold);
@@ -422,12 +465,15 @@ namespace CountdownLock
             lbl.TextAlign = ContentAlignment.MiddleCenter;
             lbl.SetBounds(35, 0, 144, 51);
             Controls.Add(lbl);
+
             dotTimer = new Timer();
             dotTimer.Interval = 900;
             dotTimer.Tick += delegate { dotOn = !dotOn; Invalidate(); };
+
             ApplyRegion();
             MoveToTopCenter();
         }
+
         private void ApplyRegion()
         {
             using (GraphicsPath p = R.Path(new Rectangle(0, 0, Width, Height), Height / 2))
@@ -437,11 +483,13 @@ namespace CountdownLock
                 if (old != null) old.Dispose();
             }
         }
+
         public void MoveToTopCenter()
         {
             Rectangle wa = Screen.PrimaryScreen.WorkingArea;
             Location = new Point(wa.X + (wa.Width - Width) / 2, wa.Y + 8);
         }
+
         public void SetTime(string text)
         {
             if (lbl.Text != text)
@@ -459,7 +507,9 @@ namespace CountdownLock
                 }
             }
         }
+
         public void StartDot() { dotTimer.Start(); }
+
         protected override void OnPaint(PaintEventArgs e)
         {
             Graphics g = e.Graphics;
@@ -470,6 +520,7 @@ namespace CountdownLock
                 g.FillEllipse(b, 19, Height / 2 - 5, 11, 11);
             base.OnPaint(e);
         }
+
         protected override void OnFormClosed(FormClosedEventArgs e)
         {
             dotTimer.Stop();
@@ -477,18 +528,22 @@ namespace CountdownLock
         }
     }
 
+    // ---------- 密码对话框 ----------
     public class PasswordDialog : Form
     {
         public enum Mode { Verify, Change }
+
         private Mode mode;
         private TextBox tOld, tNew, tConfirm;
         private Label lblErr;
         public bool Passed = false;
+
         private readonly Color pageBg = Color.FromArgb(245, 245, 248);
         private readonly Color ink = Color.FromArgb(18, 18, 22);
         private readonly Color grayTxt = Color.FromArgb(104, 104, 114);
         private readonly Color fieldBg = Color.FromArgb(232, 232, 239);
         private readonly Color appleBlue = Color.FromArgb(0, 122, 255);
+
         public PasswordDialog(Mode m, string title, string hint)
         {
             mode = m;
@@ -499,8 +554,10 @@ namespace CountdownLock
             Font = new Font("Microsoft YaHei UI", 9f);
             KeyPreview = true;
             ShowInTaskbar = false;
+
             bool change = (m == Mode.Change);
             ClientSize = new Size(348, change ? 392 : 262);
+
             Label t = new Label();
             t.Text = title;
             t.Font = new Font("Microsoft YaHei UI", 14f, FontStyle.Bold);
@@ -509,6 +566,7 @@ namespace CountdownLock
             t.TextAlign = ContentAlignment.MiddleCenter;
             t.SetBounds(0, 24, 348, 28);
             Controls.Add(t);
+
             Label h = new Label();
             h.Text = hint;
             h.Font = new Font("Microsoft YaHei UI", 8.5f);
@@ -517,12 +575,14 @@ namespace CountdownLock
             h.TextAlign = ContentAlignment.MiddleCenter;
             h.SetBounds(0, 54, 348, 18);
             Controls.Add(h);
+
             WindowButton close = new WindowButton();
             close.IsClose = true;
             close.AccessibleName = "关闭对话框";
             close.SetBounds(310, 18, 24, 24);
             close.Click += delegate { DialogResult = DialogResult.Cancel; Close(); };
             Controls.Add(close);
+
             int y = change ? 74 : 84;
             if (change)
             {
@@ -530,7 +590,11 @@ namespace CountdownLock
                 tNew = AddField("新密码", y); y += 64;
                 tConfirm = AddField("再次输入新密码", y); y += 64;
             }
-            else { tOld = AddField("请输入密码", y); y += 76; }
+            else
+            {
+                tOld = AddField("请输入密码", y); y += 76;
+            }
+
             lblErr = new Label();
             lblErr.Text = "";
             lblErr.Font = new Font("Microsoft YaHei UI", 8.5f);
@@ -539,6 +603,7 @@ namespace CountdownLock
             lblErr.TextAlign = ContentAlignment.MiddleCenter;
             lblErr.SetBounds(0, y - 2, 348, 18);
             Controls.Add(lblErr);
+
             int btnY = ClientSize.Height - 66;
             PillButton cancel = new PillButton();
             cancel.Text = "取消";
@@ -551,6 +616,7 @@ namespace CountdownLock
             cancel.SetBounds(24, btnY, 140, 44);
             cancel.Click += delegate { DialogResult = DialogResult.Cancel; Close(); };
             Controls.Add(cancel);
+
             PillButton ok = new PillButton();
             ok.Text = change ? "确认修改" : "确认";
             ok.Font = new Font("Microsoft YaHei UI", 10f, FontStyle.Bold);
@@ -559,18 +625,26 @@ namespace CountdownLock
             ok.SetBounds(184, btnY, 140, 44);
             ok.Click += delegate { Submit(); };
             Controls.Add(ok);
+
             MouseDown += DragStart;
             MouseMove += DragMove;
             MouseUp += delegate { dragging = false; };
             t.MouseDown += DragStart; t.MouseMove += DragMove; t.MouseUp += delegate { dragging = false; };
             h.MouseDown += DragStart; h.MouseMove += DragMove; h.MouseUp += delegate { dragging = false; };
+
             KeyDown += delegate(object s, KeyEventArgs e)
             {
                 if (e.KeyCode == Keys.Enter) Submit();
                 if (e.KeyCode == Keys.Escape) { DialogResult = DialogResult.Cancel; Close(); }
             };
-            Shown += delegate { R.SetRegion(this, 14); tOld.Focus(); };
+
+            Shown += delegate
+            {
+                R.SetRegion(this, 14);
+                tOld.Focus();
+            };
         }
+
         private bool dragging = false;
         private Point dragOffset;
         private void DragStart(object s, MouseEventArgs e) { dragging = true; dragOffset = e.Location; }
@@ -581,6 +655,7 @@ namespace CountdownLock
             Point screen = c.PointToScreen(e.Location);
             Location = new Point(screen.X - dragOffset.X, screen.Y - dragOffset.Y);
         }
+
         private TextBox AddField(string label, int y)
         {
             Label lb = new Label();
@@ -590,6 +665,7 @@ namespace CountdownLock
             lb.BackColor = Color.Transparent;
             lb.SetBounds(24, y, 300, 18);
             Controls.Add(lb);
+
             CardPanel holder = new CardPanel();
             holder.Radius = 12;
             holder.UseShadow = false;
@@ -597,6 +673,7 @@ namespace CountdownLock
             holder.BorderColor = Color.FromArgb(58, 120, 124, 150);
             holder.SetBounds(24, y + 20, 300, 42);
             Controls.Add(holder);
+
             TextBox tb = new TextBox();
             tb.Font = new Font("Segoe UI", 12f);
             tb.BackColor = fieldBg;
@@ -611,12 +688,18 @@ namespace CountdownLock
             holder.Controls.Add(tb);
             return tb;
         }
+
         private void Submit()
         {
             lblErr.Text = "";
+
             if (mode == Mode.Verify)
             {
-                if (tOld.Text.Length == 0) { lblErr.Text = "请输入密码"; return; }
+                if (tOld.Text.Length == 0)
+                {
+                    lblErr.Text = "请输入密码";
+                    return;
+                }
                 if (!Config.Check(tOld.Text))
                 {
                     lblErr.Text = "密码错误";
@@ -637,7 +720,12 @@ namespace CountdownLock
                     tOld.Focus();
                     return;
                 }
-                if (tNew.Text.Length == 0) { lblErr.Text = "新密码不能为空"; tNew.Focus(); return; }
+                if (tNew.Text.Length == 0)
+                {
+                    lblErr.Text = "新密码不能为空";
+                    tNew.Focus();
+                    return;
+                }
                 if (tNew.Text != tConfirm.Text)
                 {
                     lblErr.Text = "两次输入的新密码不一致";
@@ -651,6 +739,7 @@ namespace CountdownLock
                 Close();
             }
         }
+
         protected override void OnPaint(PaintEventArgs e)
         {
             base.OnPaint(e);
@@ -661,17 +750,22 @@ namespace CountdownLock
         }
     }
 
+    // ---------- 主窗口 ----------
     public class SettingsForm : Form
     {
         [DllImport("user32.dll")]
         private static extern bool LockWorkStation();
+
         [DllImport("wtsapi32.dll", SetLastError = true)]
         private static extern bool WTSRegisterSessionNotification(IntPtr hWnd, int dwFlags);
+
         [DllImport("wtsapi32.dll", SetLastError = true)]
         private static extern bool WTSUnRegisterSessionNotification(IntPtr hWnd);
+
         private const int NOTIFY_FOR_THIS_SESSION = 0;
         private const int WM_WTSSESSION_CHANGE = 0x02B1;
         private const int WTS_SESSION_UNLOCK = 0x8;
+
         private TextBox numHour;
         private TextBox numMin;
         private TextBox timeEditor;
@@ -692,12 +786,14 @@ namespace CountdownLock
         private int activePreset = -1;
         private bool dragging = false;
         private Point dragOffset;
-        private readonly Color pageBg = Color.FromArgb(245, 245, 248);
-        private readonly Color ink = Color.FromArgb(18, 18, 22);
-        private readonly Color grayTxt = Color.FromArgb(104, 104, 114);
-        private readonly Color fieldBg = Color.FromArgb(232, 232, 239);
+
+        private readonly Color pageBg    = Color.FromArgb(245, 245, 248);
+        private readonly Color ink       = Color.FromArgb(18, 18, 22);
+        private readonly Color grayTxt   = Color.FromArgb(104, 104, 114);
+        private readonly Color fieldBg   = Color.FromArgb(232, 232, 239);
         private readonly Color appleBlue = Color.FromArgb(0, 122, 255);
-        private readonly Color chipGray = Color.FromArgb(226, 226, 234);
+        private readonly Color chipGray  = Color.FromArgb(226, 226, 234);
+
         public SettingsForm(bool test)
         {
             testMode = test;
@@ -709,6 +805,8 @@ namespace CountdownLock
             DoubleBuffered = true;
             Font = new Font("Microsoft YaHei UI", 9f);
             KeyPreview = true;
+
+            // 标题（居中、拉开字距）
             SpacedTitle title = new SpacedTitle();
             title.Text = "倒计时锁定";
             title.Font = new Font("Microsoft YaHei UI", 17f, FontStyle.Bold);
@@ -718,6 +816,7 @@ namespace CountdownLock
             title.TextAlign = ContentAlignment.MiddleCenter;
             title.SetBounds(0, 20, ClientSize.Width, 36);
             Controls.Add(title);
+
             Label subTitle = new Label();
             subTitle.Text = "到点自动锁定这台电脑";
             subTitle.Font = new Font("Microsoft YaHei UI", 9f);
@@ -727,12 +826,14 @@ namespace CountdownLock
             subTitle.SetBounds(0, 58, ClientSize.Width, 20);
             Controls.Add(subTitle);
             lblPreview = subTitle;
+
             WindowButton btnMin = new WindowButton();
             btnMin.IsClose = false;
             btnMin.AccessibleName = "最小化";
             btnMin.SetBounds(340, 24, 24, 24);
             btnMin.Click += delegate { HideToTray(); };
             Controls.Add(btnMin);
+
             WindowButton btnClose = new WindowButton();
             btnClose.IsClose = true;
             btnClose.AccessibleName = "关闭";
@@ -741,21 +842,26 @@ namespace CountdownLock
             Controls.Add(btnClose);
             btnMin.BringToFront();
             btnClose.BringToFront();
+
+            // 大时间卡片：点击小时或分钟，直接在大数字上输入
             card = new CardPanel();
             card.Radius = 18;
             card.SetBounds(24, 92, 372, 136);
             Controls.Add(card);
+
             lblTime = new SevenSegmentDisplay();
-            lblTime.Text = "00:25:00";
+            lblTime.Text = "00:20:00";
             lblTime.ForeColor = ink;
             lblTime.BackColor = Color.White;
             lblTime.Cursor = Cursors.IBeam;
             lblTime.SetBounds(10, 8, 352, 120);
             card.Controls.Add(lblTime);
+
+            // 仅保存数值，不在界面显示额外输入框
             numHour = new TextBox();
             numHour.Text = "0";
             numMin = new TextBox();
-            numMin.Text = "25";
+            numMin.Text = "20";
             numHour.TextChanged += delegate { ClearPreset(); SyncPreview(); };
             numMin.TextChanged += delegate { ClearPreset(); SyncPreview(); };
             lblTime.Click += delegate
@@ -765,7 +871,8 @@ namespace CountdownLock
                 if (lblTime.GetHourBounds().Contains(pt)) BeginTimeEdit(0);
                 else if (lblTime.GetMinuteBounds().Contains(pt)) BeginTimeEdit(1);
             };
-            int[] mins = new int[] { 15, 20, 30, 50 };
+
+            int[] mins = new int[] { 15, 20, 30, 40 };
             presets = new PillButton[mins.Length];
             for (int i = 0; i < mins.Length; i++)
             {
@@ -787,7 +894,8 @@ namespace CountdownLock
                 Controls.Add(b);
                 presets[i] = b;
             }
-            SetPreset(-1);
+            SetPreset(1); // 默认 20 分钟，启动时高亮第二颗胶囊
+
             btnStart = new PillButton();
             btnStart.Text = "开始计时";
             btnStart.Font = new Font("Microsoft YaHei UI", 12f, FontStyle.Bold);
@@ -796,6 +904,7 @@ namespace CountdownLock
             btnStart.SetBounds(90, 350, 240, 48);
             btnStart.Click += delegate { StartCountdown(); };
             Controls.Add(btnStart);
+
             lblStatus = new Label();
             lblStatus.Text = "点击大数字的小时或分钟，直接输入";
             lblStatus.Font = new Font("Microsoft YaHei UI", 8.5f);
@@ -804,9 +913,12 @@ namespace CountdownLock
             lblStatus.TextAlign = ContentAlignment.MiddleCenter;
             lblStatus.SetBounds(0, 452, ClientSize.Width, 20);
             Controls.Add(lblStatus);
+
             timer = new Timer();
             timer.Interval = 200;
             timer.Tick += delegate { OnTick(); };
+
+            // 拖动
             MouseDown += delegate(object s, MouseEventArgs e) { dragging = true; dragOffset = e.Location; };
             MouseMove += delegate(object s, MouseEventArgs e)
             {
@@ -815,21 +927,30 @@ namespace CountdownLock
             MouseUp += delegate { dragging = false; };
             AttachDrag(title);
             AttachDrag(subTitle);
+
             KeyDown += delegate(object s, KeyEventArgs e)
             {
                 if (timeEditor != null) return;
                 if (e.KeyCode == Keys.Enter && !running) StartCountdown();
                 if (e.KeyCode == Keys.Escape && !running) Close();
             };
-            Shown += delegate { R.SetRegion(this, 14); ActiveControl = btnStart; };
+
+            Shown += delegate
+            {
+                R.SetRegion(this, 14);
+                ActiveControl = btnStart;
+            };
+
             FormClosing += OnFormClosing;
             FormClosed += delegate
             {
                 if (tray != null) { tray.Visible = false; tray.Dispose(); tray = null; }
             };
+
             BuildTray();
             SyncPreview();
         }
+
         private void AttachDrag(Control c)
         {
             c.MouseDown += delegate(object s, MouseEventArgs e)
@@ -840,25 +961,38 @@ namespace CountdownLock
             };
             c.MouseUp += delegate { dragging = false; };
         }
+
+        // ---------- 会话解锁 ----------
         protected override void OnHandleCreated(EventArgs e)
         {
             base.OnHandleCreated(e);
-            try { WTSRegisterSessionNotification(Handle, NOTIFY_FOR_THIS_SESSION); } catch { }
+            try { WTSRegisterSessionNotification(Handle, NOTIFY_FOR_THIS_SESSION); }
+            catch { }
         }
+
         protected override void OnHandleDestroyed(EventArgs e)
         {
-            try { WTSUnRegisterSessionNotification(Handle); } catch { }
+            try { WTSUnRegisterSessionNotification(Handle); }
+            catch { }
             base.OnHandleDestroyed(e);
         }
+
         protected override void WndProc(ref Message m)
         {
             base.WndProc(ref m);
             if (m.Msg == WM_WTSSESSION_CHANGE && m.WParam.ToInt32() == WTS_SESSION_UNLOCK)
             {
+                // 远程解锁后把界面带回前台，方便直接在手机端操作
                 if (!IsHandleCreated) return;
-                BeginInvoke(new MethodInvoker(delegate { if (!IsDisposed) ShowPanel(); }));
+                BeginInvoke(new MethodInvoker(delegate
+                {
+                    if (IsDisposed) return;
+                    ShowPanel();
+                }));
             }
         }
+
+        // ---------- 托盘 ----------
         private void BuildTray()
         {
             tray = new NotifyIcon();
@@ -866,32 +1000,45 @@ namespace CountdownLock
             catch { tray.Icon = SystemIcons.Application; }
             tray.Text = "倒计时锁定";
             tray.Visible = true;
+
             ContextMenuStrip menu = new ContextMenuStrip();
             menu.Font = new Font("Microsoft YaHei UI", 9f);
             menu.ShowImageMargin = false;
+
             ToolStripMenuItem miShow = new ToolStripMenuItem("显示界面");
             miShow.Click += delegate { ShowPanel(); };
             menu.Items.Add(miShow);
+
             ToolStripMenuItem miPwd = new ToolStripMenuItem("设置密码");
             miPwd.Click += delegate { OpenChangePassword(); };
             menu.Items.Add(miPwd);
+
             menu.Items.Add(new ToolStripSeparator());
+
             ToolStripMenuItem miExit = new ToolStripMenuItem("退出");
             miExit.Click += delegate { TryExit(); };
             menu.Items.Add(miExit);
+
             tray.ContextMenuStrip = menu;
             tray.DoubleClick += delegate { ShowPanel(); };
         }
-        private void HideToTray() { Hide(); }
+
+        private void HideToTray()
+        {
+            Hide();
+        }
+
         private void ShowPanel()
         {
             Show();
             WindowState = FormWindowState.Normal;
+            // 解锁后前台权限受限，用置顶切换抢一次前台焦点
             TopMost = true;
             TopMost = false;
             Activate();
             BringToFront();
         }
+
         private void OpenChangePassword()
         {
             using (PasswordDialog dlg = new PasswordDialog(PasswordDialog.Mode.Change, "修改密码",
@@ -904,32 +1051,46 @@ namespace CountdownLock
                 }
             }
         }
+
         public void TestOpenChangePassword() { OpenChangePassword(); }
-        private bool RequirePassword() { return RequirePassword("退出确认", "计时进行中，输入密码才能退出"); }
+
+        private bool RequirePassword()
+        {
+            return RequirePassword("退出确认", "计时进行中，输入密码才能退出");
+        }
+
         private bool RequirePassword(string title, string hint)
         {
             using (PasswordDialog dlg = new PasswordDialog(PasswordDialog.Mode.Verify, title, hint))
             {
-                if (Visible) return dlg.ShowDialog(this) == DialogResult.OK && dlg.Passed;
+                // 主窗口可能已经隐藏（灵动岛结束时），此时以屏幕居中独立弹出
+                if (Visible)
+                    return dlg.ShowDialog(this) == DialogResult.OK && dlg.Passed;
                 dlg.StartPosition = FormStartPosition.CenterScreen;
                 dlg.TopMost = true;
                 return dlg.ShowDialog() == DialogResult.OK && dlg.Passed;
             }
         }
+
         private void TryExit()
         {
-            if (running && !RequirePassword()) return;
+            if (running)
+            {
+                if (!RequirePassword()) return;
+            }
             forceExit = true;
             if (island != null) { try { island.Close(); } catch { } island = null; }
             if (timer != null) timer.Stop();
             Close();
         }
+
         private void OnFormClosing(object s, FormClosingEventArgs e)
         {
             if (forceExit) return;
             if (running)
             {
                 e.Cancel = true;
+                // 不能在 FormClosing 里直接弹模态框（窗口正在关闭，对话框会被立刻销毁）
                 BeginInvoke(new MethodInvoker(delegate
                 {
                     if (!running) return;
@@ -944,11 +1105,14 @@ namespace CountdownLock
                 }));
             }
         }
+
+        // ---------- 直接在大数字上编辑 ----------
         private void BeginTimeEdit(int part)
         {
             if (running) return;
             EndTimeEdit(true);
             editingPart = part;
+
             Rectangle b = part == 0 ? lblTime.GetHourBounds() : lblTime.GetMinuteBounds();
             timeEditor = new TextBox();
             timeEditor.Font = new Font("Segoe UI", 38f, FontStyle.Bold);
@@ -962,18 +1126,33 @@ namespace CountdownLock
             timeEditor.SetBounds(b.X, b.Y, b.Width, b.Height);
             lblTime.Controls.Add(timeEditor);
             timeEditor.BringToFront();
+
             timeEditor.KeyPress += delegate(object s, KeyPressEventArgs e)
             {
                 if (!char.IsControl(e.KeyChar) && !char.IsDigit(e.KeyChar)) e.Handled = true;
             };
             timeEditor.KeyDown += delegate(object s, KeyEventArgs e)
             {
-                if (e.KeyCode == Keys.Enter) { e.Handled = true; e.SuppressKeyPress = true; EndTimeEdit(true); }
-                else if (e.KeyCode == Keys.Escape) { e.Handled = true; e.SuppressKeyPress = true; EndTimeEdit(false); }
+                if (e.KeyCode == Keys.Enter)
+                {
+                    e.Handled = true;
+                    e.SuppressKeyPress = true;
+                    EndTimeEdit(true);
+                }
+                else if (e.KeyCode == Keys.Escape)
+                {
+                    e.Handled = true;
+                    e.SuppressKeyPress = true;
+                    EndTimeEdit(false);
+                }
             };
             timeEditor.KeyUp += delegate(object s, KeyEventArgs e)
             {
-                if (e.KeyCode == Keys.Enter || e.KeyCode == Keys.Escape) { e.Handled = true; e.SuppressKeyPress = true; }
+                if (e.KeyCode == Keys.Enter || e.KeyCode == Keys.Escape)
+                {
+                    e.Handled = true;
+                    e.SuppressKeyPress = true;
+                }
             };
             timeEditor.Leave += delegate { EndTimeEdit(true); };
             timeEditor.Focus();
@@ -981,13 +1160,15 @@ namespace CountdownLock
             lblStatus.Text = part == 0 ? "输入小时后按 Enter，Esc 取消" : "输入分钟后按 Enter，Esc 取消";
             lblStatus.ForeColor = grayTxt;
         }
+
         private void EndTimeEdit(bool commit)
         {
             if (timeEditor == null) return;
             TextBox ed = timeEditor;
             int part = editingPart;
-            timeEditor = null;
+            timeEditor = null; // 防止 Dispose / Leave 重入
             editingPart = -1;
+
             if (commit)
             {
                 int v;
@@ -998,6 +1179,7 @@ namespace CountdownLock
                 if (part == 0) numHour.Text = v.ToString();
                 else numMin.Text = v.ToString();
             }
+
             lblTime.Controls.Remove(ed);
             ed.Dispose();
             SyncPreview();
@@ -1007,30 +1189,36 @@ namespace CountdownLock
                 lblStatus.ForeColor = grayTxt;
             }
         }
+
         private int HourValue()
         {
             int v;
             if (!int.TryParse(numHour.Text.Trim(), out v)) v = 0;
             return v > 23 ? 23 : (v < 0 ? 0 : v);
         }
+
         private int MinValue()
         {
             int v;
             if (!int.TryParse(numMin.Text.Trim(), out v)) v = 0;
             return v > 59 ? 59 : (v < 0 ? 0 : v);
         }
+
         private int TotalSeconds() { return HourValue() * 3600 + MinValue() * 60; }
+
         private string FormatFull(int s)
         {
             if (s < 0) s = 0;
             return string.Format("{0:00}:{1:00}:{2:00}", s / 3600, (s % 3600) / 60, s % 60);
         }
+
         private string FormatShort(int s)
         {
             if (s < 0) s = 0;
             if (s >= 3600) return string.Format("{0}:{1:00}:{2:00}", s / 3600, (s % 3600) / 60, s % 60);
             return string.Format("{0:00}:{1:00}", s / 60, s % 60);
         }
+
         private void SetPreset(int idx)
         {
             activePreset = idx;
@@ -1044,7 +1232,12 @@ namespace CountdownLock
                 presets[i].Invalidate();
             }
         }
-        private void ClearPreset() { if (activePreset >= 0) SetPreset(-1); }
+
+        private void ClearPreset()
+        {
+            if (activePreset >= 0) SetPreset(-1);
+        }
+
         private void SyncPreview()
         {
             if (running) return;
@@ -1053,7 +1246,9 @@ namespace CountdownLock
             lblTime.ForeColor = ink;
             if (total > 0)
             {
-                lblPreview.Text = testMode ? "测试模式：到点不会锁定" : "预计 " + DateTime.Now.AddSeconds(total).ToString("HH:mm") + " 锁定";
+                lblPreview.Text = testMode
+                    ? "测试模式：到点不会锁定"
+                    : "预计 " + DateTime.Now.AddSeconds(total).ToString("HH:mm") + " 锁定";
                 lblPreview.ForeColor = grayTxt;
                 lblStatus.Text = "";
             }
@@ -1063,6 +1258,8 @@ namespace CountdownLock
                 lblPreview.ForeColor = Color.FromArgb(255, 59, 48);
             }
         }
+
+        // ---------- 计时 ----------
         private void StartCountdown()
         {
             if (running) return;
@@ -1074,12 +1271,15 @@ namespace CountdownLock
                 lblStatus.ForeColor = Color.FromArgb(255, 59, 48);
                 return;
             }
+
             target = DateTime.Now.AddSeconds(total);
             running = true;
+
             island = new IslandForm();
             island.SetTime(FormatShort(total));
             island.StartDot();
             island.Show();
+
             ContextMenuStrip im = new ContextMenuStrip();
             im.Font = new Font("Microsoft YaHei UI", 9f);
             im.ShowImageMargin = false;
@@ -1090,20 +1290,24 @@ namespace CountdownLock
             miStop.Click += delegate { EndEarly(); };
             im.Items.Add(miStop);
             island.ContextMenuStrip = im;
+
             SetInputEnabled(false);
             btnStart.Enabled = false;
             btnStart.Text = "计时中";
             btnStart.Fill = Color.FromArgb(0, 122, 96);
+
             timer.Start();
             OnTick();
             Hide();
         }
+
         private void SetInputEnabled(bool on)
         {
             numHour.Enabled = on;
             numMin.Enabled = on;
             foreach (PillButton b in presets) b.Enabled = on;
         }
+
         private void EndEarly()
         {
             if (running && !RequirePassword("结束计时", "输入密码才能结束本次计时")) return;
@@ -1115,6 +1319,7 @@ namespace CountdownLock
             lblStatus.Text = "已结束计时";
             lblStatus.ForeColor = grayTxt;
         }
+
         private void ResetUi()
         {
             SetInputEnabled(true);
@@ -1124,10 +1329,12 @@ namespace CountdownLock
             lblTime.ForeColor = ink;
             SyncPreview();
         }
+
         private void OnTick()
         {
             if (!running) return;
             double left = (target - DateTime.Now).TotalSeconds;
+
             if (left > 0)
             {
                 int sec = (int)Math.Ceiling(left);
@@ -1135,12 +1342,16 @@ namespace CountdownLock
                 if (Visible) lblTime.Text = FormatFull(sec);
                 return;
             }
+
+            // 到点
             running = false;
             timer.Stop();
             if (island != null) { try { island.Hide(); island.Close(); } catch { } island = null; }
             try { SystemSounds.Hand.Play(); } catch { }
+
             ResetUi();
             ShowPanel();
+
             if (testMode)
             {
                 lblStatus.Text = "测试模式：到点触发正常（未锁定）";
@@ -1155,6 +1366,7 @@ namespace CountdownLock
                 lblStatus.ForeColor = grayTxt;
             }
         }
+
         protected override void OnPaint(PaintEventArgs e)
         {
             base.OnPaint(e);
@@ -1177,8 +1389,11 @@ namespace CountdownLock
         private static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)]
         private static extern int GetWindowTextW(IntPtr h, StringBuilder s, int n);
+
         private delegate bool EnumProc(IntPtr h, IntPtr l);
+        // 保持委托引用，防止被回收
         private static EnumProc enumProc;
+
         private static void WakeExisting(int pid)
         {
             enumProc = delegate(IntPtr h, IntPtr l)
@@ -1191,7 +1406,7 @@ namespace CountdownLock
                     GetWindowTextW(h, sb, 256);
                     if (sb.ToString().Length > 0)
                     {
-                        ShowWindow(h, 9);
+                        ShowWindow(h, 9); // SW_RESTORE
                         SetForegroundWindow(h);
                         return false;
                     }
@@ -1200,6 +1415,7 @@ namespace CountdownLock
             };
             EnumWindows(enumProc, IntPtr.Zero);
         }
+
         [STAThread]
         public static void Main(string[] args)
         {
@@ -1210,13 +1426,16 @@ namespace CountdownLock
                 if (a == "--test" || a == "/test") test = true;
                 if (a == "--pwd" || a == "/pwd") pwd = true;
             }
+
             Process cur = Process.GetCurrentProcess();
             foreach (Process p in Process.GetProcessesByName(cur.ProcessName))
             {
                 if (p.Id == cur.Id) continue;
-                try { WakeExisting(p.Id); } catch { }
+                try { WakeExisting(p.Id); }
+                catch { }
                 return;
             }
+
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             SettingsForm f = new SettingsForm(test);
@@ -1225,3 +1444,4 @@ namespace CountdownLock
         }
     }
 }
+

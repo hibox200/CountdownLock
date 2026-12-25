@@ -1,5 +1,5 @@
 #define MyAppName "倒计时锁定"
-#define MyAppVersion "1.0.0"
+#define MyAppVersion "1.0.1"
 #define MyAppPublisher "hibox200"
 #define MyAppExeName "倒计时锁定.exe"
 
@@ -13,7 +13,7 @@ DefaultDirName={autopf}\CountdownLock
 DefaultGroupName={#MyAppName}
 DisableProgramGroupPage=yes
 OutputDir={#SourcePath}
-OutputBaseFilename=倒计时锁定_安装包_v1.0.0
+OutputBaseFilename=倒计时锁定_安装包_v1.0.1
 SetupIconFile={#SourcePath}\app.ico
 UninstallDisplayIcon={app}\{#MyAppExeName}
 Compression=lzma2/ultra64
@@ -22,11 +22,11 @@ WizardStyle=modern
 PrivilegesRequired=admin
 MinVersion=10.0
 ArchitecturesInstallIn64BitMode=x64compatible
-VersionInfoVersion=1.0.0.0
+VersionInfoVersion=1.0.1.0
 VersionInfoCompany={#MyAppPublisher}
 VersionInfoDescription={#MyAppName} 安装程序
 VersionInfoProductName={#MyAppName}
-VersionInfoProductVersion=1.0.0.0
+VersionInfoProductVersion=1.0.1.0
 CloseApplications=no
 RestartApplications=no
 
